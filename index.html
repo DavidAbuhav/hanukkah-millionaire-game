@@ -173,7 +173,7 @@
     <!-- Main Content Container -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
 
-      <!-- SCREEN 1: HOST REGISTRATION & PERSONAL COPY -->
+      <!-- SCREEN 1: CREATE A NEW LOCAL GAME -->
       <section id="screen-register" class="hidden max-w-3xl mx-auto">
         <div class="studio-card rounded-2xl p-6 sm:p-8">
           <div class="text-center mb-6">
@@ -181,10 +181,10 @@
               הפעלה קהילתית • 303 שאלות מאומתות ב-15 רמות
             </span>
             <h2 class="text-2xl sm:text-3xl font-black gold-gradient-text mb-2">
-              ברוכים הבאים להרשמת מנהל המשחק
+              פתיחת משחק חדש
             </h2>
             <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
-              הירשמו כדי ליצור לעצמכם עותק אישי ומבודד עבור הקהילה שלכם, להפעלת המשחק לעד 5 קבוצות בו-זמנית.
+              הזינו שם מנהל ושם קהילה כדי לפתוח משחק מקומי לעד 5 קבוצות. ההתקדמות תישמר בדפדפן זה בלבד.
             </p>
           </div>
 
@@ -206,14 +206,9 @@
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
               </div>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">אימייל או מזהה אישי (לשיוך העותק)</label>
-              <input id="reg-email" type="text" placeholder="host@community.org"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
-            </div>
             <button type="submit"
               class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-base shadow-lg shadow-amber-500/25 transition">
-              צור עותק אישי והמשך להגדרת הקבוצות
+              פתח משחק חדש והמשך להגדרת הקבוצות
             </button>
           </form>
         </div>
@@ -430,9 +425,9 @@
         <button id="close-modal-host" type="button" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
       </div>
       <div class="space-y-3 text-sm text-slate-200">
-        <p>לכל מנהל משחק שנרשם נוצר מזהה עותק ייחודי השומר את התקדמות 5 הקבוצות שלו בנפרד:</p>
+        <p>לכל משחק חדש נוצר מזהה מקומי ייחודי השומר את התקדמות הקבוצות בנפרד בדפדפן זה:</p>
         <div class="p-3 rounded-xl bg-slate-950 border border-slate-700 space-y-1">
-          <div class="text-xs text-slate-400">מנהל רשום: <span id="modal-host-name" class="text-white font-bold"></span></div>
+          <div class="text-xs text-slate-400">מנהל המשחק: <span id="modal-host-name" class="text-white font-bold"></span></div>
           <div class="text-xs text-slate-400">קהילה: <span id="modal-comm-name" class="text-amber-300 font-bold"></span></div>
           <div class="text-xs text-slate-400">מזהה עותק: <span id="modal-host-id" class="text-sky-300 font-mono"></span></div>
         </div>
@@ -448,7 +443,7 @@
             ייצוא גיבוי משחק (JSON)
           </button>
           <button id="btn-switch-host" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold transition">
-            רשום מנהל חדש / החלף עותק
+            פתח משחק חדש / החלף משחק
           </button>
         </div>
         <div id="host-modal-toast" class="hidden text-xs text-emerald-300 font-semibold text-center pt-1"></div>
@@ -596,7 +591,7 @@
 
     // App State
     let state = {
-      host: null, // { id, name, community, email }
+      host: null, // { id, name, community }
       teamCount: 5,
       timerSeconds: 45,
       teams: [],
@@ -1185,10 +1180,9 @@
       e.preventDefault();
       const name = document.getElementById('reg-host-name').value.trim();
       const community = document.getElementById('reg-community-name').value.trim();
-      const email = document.getElementById('reg-email').value.trim();
       const hostId = 'H-' + Math.random().toString(36).substring(2, 7).toUpperCase();
       state = {
-        host: { id: hostId, name, community, email },
+        host: { id: hostId, name, community },
         teamCount: 5,
         timerSeconds: 45,
         teams: createDefaultTeams(5),
