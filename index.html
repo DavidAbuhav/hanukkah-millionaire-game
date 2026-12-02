@@ -62,6 +62,32 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+    .header-logo-layout {
+      --logo-width: clamp(46px, 8vw, 92px);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: start;
+    }
+    .header-logo-layout > .header-inner { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; }
+    .corner-logo, .logo-preview {
+      object-fit: contain;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 4px;
+    }
+    .corner-logo {
+      grid-row: 1;
+      width: var(--logo-width);
+      height: clamp(38px, 6vw, 62px);
+      margin: 7px 6px;
+    }
+    #corner-logo-right { grid-column: 1; }
+    #corner-logo-left { grid-column: 3; }
+    .brand-wrap { min-width: 0; overflow-wrap: anywhere; }
+    .logo-preview { display: block; width: 100%; height: 80px; margin-bottom: 8px; }
+    .logo-settings { padding: 14px; border: 1px solid #334155; border-radius: 12px; }
+    .logo-settings input { color: #cbd5e1; max-width: 100%; margin-bottom: 8px; }
     .brand-wrap { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
       width: 40px; height: 40px; border-radius: 12px;
@@ -277,6 +303,8 @@
 
   <div class="app-layer">
     <header class="studio-header">
+      <div class="header-logo-layout">
+      <img id="corner-logo-right" class="corner-logo hidden" alt="לוגו המוסד או הקהילה מימין" />
       <div class="header-inner">
         <div class="brand-wrap">
           <div class="brand-icon">
@@ -307,6 +335,8 @@
           <button id="btn-rules" type="button" class="btn btn-dark">חוקי המשחק</button>
           <button id="btn-host-portal" type="button" class="btn btn-gold-outline">עותק מנהל / קישור</button>
         </div>
+      </div>
+      <img id="corner-logo-left" class="corner-logo hidden" alt="לוגו המוסד או הקהילה משמאל" />
       </div>
     </header>
 
@@ -368,6 +398,27 @@
           </div>
 
           <div id="setup-teams-grid" class="grid-3"></div>
+
+          <fieldset class="logo-settings space-y-2">
+            <legend class="form-label">לוגואים של המוסד או הקהילה (רשות)</legend>
+            <p class="brand-sub">אפשר להוסיף תמונת PNG, JPG, WebP או SVG עד 5 מגה־בייט לכל פינה. הלוגואים נשמרים בדפדפן הזה.</p>
+            <div class="grid-2">
+              <div>
+                <label for="logo-file-right" class="form-label">פינה ימנית עליונה</label>
+                <img id="logo-preview-right" class="logo-preview hidden" alt="תצוגה מקדימה של הלוגו הימני" />
+                <input id="logo-file-right" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" />
+                <button id="logo-remove-right" class="btn btn-dark hidden" type="button">הסר לוגו ימני</button>
+                <p id="logo-status-right" class="brand-sub" role="status"></p>
+              </div>
+              <div>
+                <label for="logo-file-left" class="form-label">פינה שמאלית עליונה</label>
+                <img id="logo-preview-left" class="logo-preview hidden" alt="תצוגה מקדימה של הלוגו השמאלי" />
+                <input id="logo-file-left" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" />
+                <button id="logo-remove-left" class="btn btn-dark hidden" type="button">הסר לוגו שמאלי</button>
+                <p id="logo-status-left" class="brand-sub" role="status"></p>
+              </div>
+            </div>
+          </fieldset>
 
           <div class="grid-2" style="padding:14px; border-radius:12px; background:rgba(15,23,42,0.75); border:1px solid rgba(148,163,184,0.2);">
             <div>
@@ -816,18 +867,22 @@
     let timeRemaining = 0;
 
     function storageGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-    function storageSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+    function storageSet(key, val) {
+      try { localStorage.setItem(key, val); return true; }
+      catch (e) { return false; }
+    }
     function getHostsRegistry() {
       try { const raw = storageGet('hm_hosts_registry'); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
     }
     function saveStateForHost() {
       if (!state.host) return;
-      storageSet('hm_host_state_' + state.host.id, JSON.stringify(state));
+      const saved = storageSet('hm_host_state_' + state.host.id, JSON.stringify(state));
       const reg = getHostsRegistry();
       if (!reg.find(h => h.id === state.host.id)) {
         reg.push(state.host);
         storageSet('hm_hosts_registry', JSON.stringify(reg));
       }
+      return saved;
     }
     function loadHostById(hostId) {
       const raw = storageGet('hm_host_state_' + hostId);
@@ -871,6 +926,7 @@
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', id !== screenId);
       });
+      renderLogos(screenId !== 'screen-register');
       if (screenId !== 'screen-question') {
         if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
         SoundEngine.stopBgm();
@@ -882,6 +938,78 @@
       lbl.textContent = state.host
         ? `${state.host.community} • מנהל: ${state.host.name} (${state.host.id})`
         : 'מהדורה קהילתית (אופליין) • 5 קבוצות • 15 רמות ב-5 חמישיות';
+    }
+
+    function renderLogos(showInHeader) {
+      for (const side of ['right', 'left']) {
+        const stored = state.logos?.[side];
+        const src = typeof stored === 'string' && /^data:image\/(?:png|webp);base64,[a-z0-9+/=]+$/i.test(stored)
+          ? stored : null;
+        for (const [id, visible] of [['corner-logo-', showInHeader], ['logo-preview-', true]]) {
+          const img = document.getElementById(id + side);
+          img.classList.toggle('hidden', !src || !visible);
+          if (src && visible) img.src = src;
+          else img.removeAttribute('src');
+        }
+        document.getElementById('logo-remove-' + side).classList.toggle('hidden', !src);
+      }
+    }
+
+    async function prepareLogo(file) {
+      if (!/\.(png|jpe?g|webp|svg)$/i.test(file.name)) throw new Error('יש לבחור קובץ PNG, JPG, WebP או SVG.');
+      if (file.size > 5 * 1024 * 1024) throw new Error('גודל הלוגו המרבי הוא 5 מגה־בייט.');
+      const url = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (!image.naturalWidth || !image.naturalHeight) throw new Error('לתמונה אין מידות תקינות.');
+        const scale = Math.min(1, 320 / image.naturalWidth, 192 / image.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/webp', 0.9);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    for (const side of ['right', 'left']) {
+      const input = document.getElementById('logo-file-' + side);
+      const status = document.getElementById('logo-status-' + side);
+      const showLogoStatus = (message, failed = false) => {
+        status.textContent = message;
+        status.style.color = failed ? '#fca5a5' : '#86efac';
+      };
+      let revision = 0;
+      input.addEventListener('change', async () => {
+        const file = input.files[0];
+        input.value = '';
+        if (!file) return;
+        const uploadRevision = ++revision;
+        const game = state;
+        const isCurrent = () => state === game && revision === uploadRevision;
+        showLogoStatus('מעבד את התמונה…');
+        try {
+          const src = await prepareLogo(file);
+          if (!isCurrent()) return;
+          state.logos = { ...state.logos, [side]: src };
+          renderLogos(document.getElementById('screen-register').classList.contains('hidden'));
+          const saved = saveStateForHost();
+          showLogoStatus(saved ? 'הלוגו נשמר.' : 'הלוגו מוצג, אך השמירה בדפדפן נכשלה.', !saved);
+        } catch (error) {
+          if (isCurrent()) showLogoStatus(error instanceof Error && /^יש לבחור|^גודל|^לתמונה/.test(error.message)
+            ? error.message : 'לא הצלחנו לפתוח את התמונה. אפשר לנסות קובץ אחר.', true);
+        }
+      });
+      document.getElementById('logo-remove-' + side).addEventListener('click', () => {
+        revision++;
+        state.logos = { ...state.logos, [side]: null };
+        renderLogos(true);
+        const saved = saveStateForHost();
+        showLogoStatus(saved ? 'הלוגו הוסר.' : 'הלוגו הוסר מהתצוגה, אך השמירה בדפדפן נכשלה.', !saved);
+      });
     }
 
     function renderExistingHosts() {
@@ -918,6 +1046,9 @@
     }
 
     function renderTeamSetup() {
+      for (const side of ['right', 'left']) {
+        document.getElementById('logo-status-' + side).textContent = '';
+      }
       document.getElementById('setup-team-count').value = String(state.teamCount || 5);
       state.bankMode = state.bankMode || 'combined';
       document.getElementById('setup-bank').value = state.bankMode;
@@ -1601,4 +1732,3 @@
   </script>
 </body>
 </html>
-
